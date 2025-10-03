@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>التقاط صورة بالكاميرا</title>
+<style>
+  body { font-family: Tahoma, Arial; text-align:center; padding:30px; background:#f7f7f7; color:#222; }
+  video, img { border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.12); }
+  #controls { margin-top:12px; }
+  button { padding:8px 14px; font-size:16px; margin:0 6px; }
+  .notice { color:#666; font-size:14px; margin-bottom:10px; }
+</style>
+</head>
+<body>
+  <h2>التقاط صورة عبر الكاميرا</h2>
+  <p class="notice">سيطلب متصفحك إذن الوصول إلى الكاميرا — اضغط "السماح" إن كنت تريد التقاط صورة.</p>
+
+  <video id="video" width="420" height="315" autoplay playsinline></video>
+  <canvas id="canvas" width="420" height="315" style="display:none;"></canvas>
+
+  <div id="controls">
+    <button id="captureBtn">التقاط الآن</button>
+    <button id="downloadBtn" style="display:none;">تحميل الصورة</button>
+    <button id="stopBtn" style="display:none;">إيقاف الكاميرا</button>
+  </div>
+
+  <div id="result" style="margin-top:16px;"></div>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const captureBtn = document.getElementById('captureBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const stopBtn = document.getElementById('stopBtn');
+const result = document.getElementById('result');
+let stream = null;
+
+// حاول طلب الكاميرا عند تحميل الصفحة
+async function startCamera(autoCapture = false) {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+    video.srcObject = stream;
+    stopBtn.style.display = "inline-block";
+    if (autoCapture) {
+      // امنح الكاميرا لحظة لتبدأ ثم التقط
+      setTimeout(takePhoto, 1500);
+    }
+  } catch (err) {
+    result.innerHTML = "<p style='color:#c00'>تعذر الوصول إلى الكاميرا أو رفض المستخدم الإذن.</p>";
+    console.error(err);
+  }
+}
+
+function takePhoto() {
+  if (!stream) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = video.videoWidth || 420;
+  canvas.height = video.videoHeight || 315;
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const dataUrl = canvas.toDataURL('image/png');
+  result.innerHTML = `<img src="${dataUrl}" alt="الصورة الملتقطة" width="420">`;
+  downloadBtn.style.display = "inline-block";
+  downloadBtn.href = dataUrl;
+  downloadBtn.download = "photo.png";
+  // إيقاف الكاميرا تلقائياً بعد الالتقاط (اختياري)
+  stopCamera();
+}
+
+function stopCamera() {
+  if (!stream) return;
+  stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  video.srcObject = null;
+  stopBtn.style.display = "none";
+}
+
+// روابط الأزرار
+captureBtn.addEventListener('click', () => {
+  if (!stream) startCamera(true); else takePhoto();
+});
+
+// تحميل الصورة: نجعل الزر رابطًا فعليًا
+downloadBtn.addEventListener('click', (e) => {
+  // هذا الزر سيتم تحويله إلى رابط عند الحاجة
+});
+
+// إيقاف الكاميرا
+stopBtn.addEventListener('click', stopCamera);
+
+// ابدأ الطلب عند تحميل الصفحة (يجعل المتصفح يفتح نافذة الموافقة تلقائياً)
+window.addEventListener('load', () => startCamera(false)); // ضع true لو تبي يلتقط تلقائياً بعد الموافقة
+</script>
+</body>
+</html>
